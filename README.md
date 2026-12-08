@@ -101,7 +101,7 @@ Jamfbreak performs additional validation around this process to reduce accidenta
 
 ### Version-aware backup routing
 
-Devices reporting iOS/iPadOS 26.6.2 or newer (up to iOS 27.2) use the
+Devices reporting iOS/iPadOS 26.6.2 or newer (up to iOS 27.3) use the
 RodbautisTV 2026 method: iPads automatically select the reviewed modern iPad
 donor under `backups/ios26-ipad/`, and iPhones select the modern iPhone donor
 under `backups/ios26-iphone/`. Older devices continue to use the legacy donor.
@@ -112,7 +112,7 @@ GUI asks you to confirm before it sends the restart).
 The portable release ships both modern donors under `backups/`:
 `ios26-ipad/` for iPads and `ios26-iphone/` for iPhones.
 
-Devices above iOS 27.2 are refused before any device modification: no
+Devices above iOS 27.3 are refused before any device modification: no
 reviewed donor exists for those versions, and an unvalidated settings restore
 is a data-loss and boot risk.
 
@@ -364,7 +364,7 @@ Make sure:
 
 Place the reviewed donor backup in the expected directory: `backups/` for
 older devices, `backups/ios26-ipad/` or `backups/ios26-iphone/` for devices
-on iOS 26.6.2 through 27.2.
+on iOS 26.6.2 through 27.3.
 
 ###  `Manifest.plist` is invalid
 
