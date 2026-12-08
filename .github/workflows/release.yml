@@ -1,0 +1,67 @@
+name: Build and Draft Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+      release_name:
+        description: "Release title (defaults to tag if empty)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-draft:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install runtime and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-build.txt
+
+      - name: Run syntax check and offline self-test
+        run: |
+          python -m compileall -q jamfbreak tests
+          python -m tests.smoke_test
+
+      - name: Build Windows executable
+        run: |
+          python -m PyInstaller --noconfirm --clean Jamfbreak.spec
+
+      - name: Verify build output and generate checksum
+        shell: pwsh
+        run: |
+          $exe = "dist/Jamfbreak.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Expected build artifact not found: $exe"
+          }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Jamfbreak.exe" | Out-File -FilePath "dist/Jamfbreak.exe.sha256" -Encoding ascii
+
+      - name: Create draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.release_name != '' && inputs.release_name || inputs.tag }}
+          draft: true
+          generate_release_notes: true
+          files: |
+            dist/Jamfbreak.exe
+            dist/Jamfbreak.exe.sha256
