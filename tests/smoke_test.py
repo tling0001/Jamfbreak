@@ -356,6 +356,11 @@ class CompatibilityTest(unittest.TestCase):
                 _device_info(product_version="27.0")
             )
         )
+        self.assertTrue(
+            rodo_pipeline._requires_ios26_ipad_backup(
+                _device_info(product_version="27.3")
+            )
+        )
         self.assertFalse(
             rodo_pipeline._requires_ios26_ipad_backup(
                 _device_info(product_version="27.0", product_type="iPhone18,1")
@@ -377,41 +382,41 @@ class CompatibilityTest(unittest.TestCase):
         )
         self.assertTrue(
             rodo_pipeline._requires_ios26_iphone_backup(
-                _device_info(product_version="27.2", product_type="iPhone18,1")
+                _device_info(product_version="27.3", product_type="iPhone18,1")
             )
         )
         self.assertFalse(
             rodo_pipeline._requires_ios26_iphone_backup(
-                _device_info(product_version="27.2", product_type="iPad13,8")
+                _device_info(product_version="27.3", product_type="iPad13,8")
             )
         )
         # Above the window: the modern path no longer applies.
         self.assertFalse(
             rodo_pipeline._requires_ios26_iphone_backup(
-                _device_info(product_version="27.2.1", product_type="iPhone18,1")
+                _device_info(product_version="27.3.1", product_type="iPhone18,1")
             )
         )
         self.assertFalse(
             rodo_pipeline._requires_ios26_ipad_backup(
-                _device_info(product_version="27.2.1")
+                _device_info(product_version="27.3.1")
             )
         )
 
     def test_ios_above_window_is_flagged_unsupported(self):
         self.assertFalse(
             rodo_pipeline._exceeds_supported_ios(
-                _device_info(product_version="27.2")
+                _device_info(product_version="27.3")
             )
         )
-        # Both "27.2" and "27.2.0" spellings stay inside the window.
+        # Both "27.3" and "27.3.0" spellings stay inside the window.
         self.assertFalse(
             rodo_pipeline._exceeds_supported_ios(
-                _device_info(product_version="27.2.0")
+                _device_info(product_version="27.3.0")
             )
         )
         self.assertTrue(
             rodo_pipeline._exceeds_supported_ios(
-                _device_info(product_version="27.2.1")
+                _device_info(product_version="27.3.1")
             )
         )
         self.assertTrue(
@@ -600,8 +605,8 @@ class PipelineSafetyTest(unittest.TestCase):
         find_legacy.assert_not_called()
         restore.assert_called_once()
 
-    def test_ios_27_2_iphone_uses_modern_donor(self):
-        """The extended 26.6.2-27.2 window still routes to the 2026 donors."""
+    def test_ios_27_3_iphone_uses_modern_donor(self):
+        """The extended 26.6.2-27.3 window still routes to the 2026 donors."""
         with tempfile.TemporaryDirectory() as d:
             modern = _write_valid_backup(
                 Path(d) / "MODERN-IPHONE-SOURCE",
@@ -609,7 +614,7 @@ class PipelineSafetyTest(unittest.TestCase):
                 product_type="iPhone13,2",
             )
             info = _device_info(
-                product_version="27.2", product_type="iPhone13,2"
+                product_version="27.3", product_type="iPhone13,2"
             )
             with (
                 mock.patch(
@@ -644,7 +649,7 @@ class PipelineSafetyTest(unittest.TestCase):
         def log(text, kind, tag):
             logs.append(text)
 
-        info = _device_info(product_version="27.2.1")
+        info = _device_info(product_version="27.3.1")
         with (
             mock.patch(
                 "jamfbreak.rodo_pipeline.device.get_device_info",
@@ -664,7 +669,7 @@ class PipelineSafetyTest(unittest.TestCase):
             result = rodo_pipeline.run_rodo_pipeline(log,)
 
         self.assertEqual(result.exit_code, 6)
-        self.assertIn("27.2", result.error)
+        self.assertIn("27.3", result.error)
         restore.assert_not_called()
         find_legacy.assert_not_called()
         find_iphone.assert_not_called()

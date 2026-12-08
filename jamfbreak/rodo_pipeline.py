@@ -9,7 +9,7 @@ This implements the method from FireMonster445/RodoExploit:
   3. idevicebackup2 restore --system --settings --skip-apps --no-reboot
   4. idevicerestart
 
-Devices on iOS 26.6.2 through 27.2 use the RodbautisTV method instead
+Devices on iOS 26.6.2 through 27.3 use the RodbautisTV method instead
 (the device-class donors behind RodbautisTVMDMBypass2026.bat). That method
 uses the same restore command shape (-s <donor> restore --system --settings
 --skip-apps --no-reboot) and the same Manifest.plist identity targets
@@ -65,9 +65,9 @@ This pipeline reduces bootloop and data-loss risk with these controls:
    produce a corrupt backup from a floating-point or encoding error.
 
 7. **Version gate.** Devices are only restored on an iOS/iPadOS version
-   the reviewed donor pipeline was validated for: 26.6.2 through 27.2
+   the reviewed donor pipeline was validated for: 26.6.2 through 27.3
    route to the dedicated RodbautisTV donors, older versions route to the
-   legacy RodoExploit donor, and anything above 27.2 is refused before
+   legacy RodoExploit donor, and anything above 27.3 is refused before
    the device is touched.
 """
 
@@ -105,7 +105,7 @@ _BACKUPS_DIR = asset_dir("backups")
 _IOS26_IPAD_BACKUPS_DIR = _BACKUPS_DIR / "ios26-ipad"
 _IOS26_IPHONE_BACKUPS_DIR = _BACKUPS_DIR / "ios26-iphone"
 _IOS26_IPAD_MIN_VERSION = (26, 6, 2)
-_IOS27_MAX_VERSION = (27, 2, 0)
+_IOS27_MAX_VERSION = (27, 3, 0)
 
 MAX_PLIST_BYTES = 16 * 1024 * 1024
 MAX_BACKUP_FILES = 10_000
@@ -148,7 +148,7 @@ def find_ios26_iphone_backup_dir() -> Optional[Path]:
 
 
 def _version_in_modern_window(version: tuple[int, ...] | None) -> bool:
-    """Return whether 26.6.2 <= version <= 27.2 (the RodbautisTV window)."""
+    """Return whether 26.6.2 <= version <= 27.3 (the RodbautisTV window)."""
     return (
         version is not None
         and _IOS26_IPAD_MIN_VERSION <= version <= _IOS27_MAX_VERSION
@@ -156,7 +156,7 @@ def _version_in_modern_window(version: tuple[int, ...] | None) -> bool:
 
 
 def _needs_modern_2026_donor(info: device.DeviceInfo) -> bool:
-    """Return whether this device runs iOS 26.6.2 up to 27.2."""
+    """Return whether this device runs iOS 26.6.2 up to 27.3."""
     return _version_in_modern_window(_version_parts(info.product_version))
 
 
@@ -177,7 +177,7 @@ def _requires_ios26_iphone_backup(info: device.DeviceInfo) -> bool:
 
 
 def _exceeds_supported_ios(info: device.DeviceInfo) -> bool:
-    """Return whether the device runs an iOS/iPadOS above 27.2."""
+    """Return whether the device runs an iOS/iPadOS above 27.3."""
     version = _version_parts(info.product_version)
     return version is not None and version > _IOS27_MAX_VERSION
 
@@ -703,14 +703,14 @@ def run_rodo_pipeline(
     log(f"Serial   : {info.serial}", "info", None)
     log(f"UDID     : {info.udid}", "info", None)
 
-    # The reviewed donors cover iOS 26.6.2 through 27.2 (RodbautisTV
+    # The reviewed donors cover iOS 26.6.2 through 27.3 (RodbautisTV
     # 2026 method) plus every version the legacy RodoExploit donor covers.
-    # Anything above 27.2 has no reviewed donor: refuse before the device
+    # Anything above 27.3 has no reviewed donor: refuse before the device
     # is touched instead of running an unvalidated restore.
     if _exceeds_supported_ios(info):
         log(
             f"iOS {info.product_version} is above the supported bypass "
-            "range (up to 27.2).",
+            "range (up to 27.3).",
             "error",
             None,
         )
@@ -721,7 +721,7 @@ def run_rodo_pipeline(
             None,
         )
         result.exit_code = 6
-        result.error = f"iOS {info.product_version} exceeds the supported 27.2 limit"
+        result.error = f"iOS {info.product_version} exceeds the supported 27.3 limit"
         return result
 
     modern_2026 = _needs_modern_2026_donor(info)
