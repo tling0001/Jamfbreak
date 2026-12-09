@@ -59,7 +59,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $binSrc -PathType Container)) {
             throw "Required runtime folder not found: $binSrc"
           }
-          foreach ($req in @("idevice_id.exe", "ideviceinfo.exe", "idevicebackup2.exe", "idevicerestart.exe")) {
+          foreach ($req in @("idevicebackup2.exe", "ideviceinfo.exe", "idevicerestart.exe")) {
             if (-not (Test-Path -LiteralPath (Join-Path $binSrc $req) -PathType Leaf)) {
               throw "Missing required helper in ${binSrc}: $req"
             }
@@ -93,6 +93,7 @@ jobs:
 
           Copy-Item -LiteralPath $exe -Destination (Join-Path $stageDir "Jamfbreak.exe")
           Copy-Item -LiteralPath $binSrc -Destination (Join-Path $stageDir "bin") -Recurse
+          Remove-Item -LiteralPath (Join-Path $stageDir "bin/.gitkeep") -Force -ErrorAction SilentlyContinue
           Copy-Item -LiteralPath $backupsSrc -Destination (Join-Path $stageDir "backups") -Recurse
           foreach ($doc in $rootDocs) {
             Copy-Item -LiteralPath $doc -Destination (Join-Path $stageDir $doc)
