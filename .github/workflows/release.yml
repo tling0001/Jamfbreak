@@ -45,15 +45,70 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean Jamfbreak.spec
 
-      - name: Verify build output and generate checksum
+      - name: Stage release bundle and generate zip + checksum
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+
           $exe = "dist/Jamfbreak.exe"
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
             throw "Expected build artifact not found: $exe"
           }
-          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Jamfbreak.exe" | Out-File -FilePath "dist/Jamfbreak.exe.sha256" -Encoding ascii
+
+          $binSrc = "jamfbreak/bin"
+          if (-not (Test-Path -LiteralPath $binSrc -PathType Container)) {
+            throw "Required runtime folder not found: $binSrc"
+          }
+          foreach ($req in @("idevice_id.exe", "ideviceinfo.exe", "idevicebackup2.exe", "idevicerestart.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $binSrc $req) -PathType Leaf)) {
+              throw "Missing required helper in ${binSrc}: $req"
+            }
+          }
+
+          $backupsSrc = "jamfbreak/backups"
+          if (-not (Test-Path -LiteralPath $backupsSrc -PathType Container)) {
+            throw "Required runtime folder not found: $backupsSrc"
+          }
+
+          $rootDocs = @(
+            "THIRD_PARTY_NOTICES.txt",
+            "CHANGELOG.txt",
+            "README.md",
+            "SAFETY_NOTES.txt",
+            "SECURITY.md",
+            "SIGNING.md",
+            "START_HERE.txt"
+          )
+          foreach ($doc in $rootDocs) {
+            if (-not (Test-Path -LiteralPath $doc -PathType Leaf)) {
+              throw "Missing required release document at repo root: $doc"
+            }
+          }
+
+          $stageDir = "dist/release-stage"
+          if (Test-Path -LiteralPath $stageDir) {
+            Remove-Item -LiteralPath $stageDir -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $stageDir | Out-Null
+
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $stageDir "Jamfbreak.exe")
+          Copy-Item -LiteralPath $binSrc -Destination (Join-Path $stageDir "bin") -Recurse
+          Copy-Item -LiteralPath $backupsSrc -Destination (Join-Path $stageDir "backups") -Recurse
+          foreach ($doc in $rootDocs) {
+            Copy-Item -LiteralPath $doc -Destination (Join-Path $stageDir $doc)
+          }
+
+          $zipName = "Jamfbreak-$($env:RELEASE_TAG)-windows.zip"
+          $zipPath = Join-Path "dist" $zipName
+          if (Test-Path -LiteralPath $zipPath) {
+            Remove-Item -LiteralPath $zipPath -Force
+          }
+          Compress-Archive -Path "$stageDir/*" -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zipName" | Out-File -FilePath "$zipPath.sha256" -Encoding ascii
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
 
       - name: Create draft GitHub Release
         uses: softprops/action-gh-release@v2
@@ -63,5 +118,5 @@ jobs:
           draft: true
           generate_release_notes: true
           files: |
-            dist/Jamfbreak.exe
-            dist/Jamfbreak.exe.sha256
+            dist/Jamfbreak-${{ inputs.tag }}-windows.zip
+            dist/Jamfbreak-${{ inputs.tag }}-windows.zip.sha256
