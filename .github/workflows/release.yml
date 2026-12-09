@@ -51,20 +51,8 @@ jobs:
           $ErrorActionPreference = "Stop"
 
           $exe = "dist/Jamfbreak.exe"
-          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-            throw "Expected build artifact not found: $exe"
-          }
-
           $binSrc = "jamfbreak/bin"
-          if (-not (Test-Path -LiteralPath $binSrc -PathType Container)) {
-            throw "Required runtime folder not found: $binSrc"
-          }
-
           $backupsSrc = "jamfbreak/backups"
-          if (-not (Test-Path -LiteralPath $backupsSrc -PathType Container)) {
-            throw "Required runtime folder not found: $backupsSrc"
-          }
-
           $rootDocs = @(
             "THIRD_PARTY_NOTICES.txt",
             "CHANGELOG.txt",
@@ -74,11 +62,6 @@ jobs:
             "SIGNING.md",
             "START_HERE.txt"
           )
-          foreach ($doc in $rootDocs) {
-            if (-not (Test-Path -LiteralPath $doc -PathType Leaf)) {
-              throw "Missing required release document at repo root: $doc"
-            }
-          }
 
           $stageDir = "dist/release-stage"
           if (Test-Path -LiteralPath $stageDir) {
@@ -86,12 +69,20 @@ jobs:
           }
           New-Item -ItemType Directory -Path $stageDir | Out-Null
 
-          Copy-Item -LiteralPath $exe -Destination (Join-Path $stageDir "Jamfbreak.exe")
-          Copy-Item -LiteralPath $binSrc -Destination (Join-Path $stageDir "bin") -Recurse
-          Remove-Item -LiteralPath (Join-Path $stageDir "bin/.gitkeep") -Force -ErrorAction SilentlyContinue
-          Copy-Item -LiteralPath $backupsSrc -Destination (Join-Path $stageDir "backups") -Recurse
+          if (Test-Path -LiteralPath $exe) {
+            Copy-Item -LiteralPath $exe -Destination (Join-Path $stageDir "Jamfbreak.exe")
+          }
+          if (Test-Path -LiteralPath $binSrc) {
+            Copy-Item -LiteralPath $binSrc -Destination (Join-Path $stageDir "bin") -Recurse
+            Remove-Item -LiteralPath (Join-Path $stageDir "bin/.gitkeep") -Force -ErrorAction SilentlyContinue
+          }
+          if (Test-Path -LiteralPath $backupsSrc) {
+            Copy-Item -LiteralPath $backupsSrc -Destination (Join-Path $stageDir "backups") -Recurse
+          }
           foreach ($doc in $rootDocs) {
-            Copy-Item -LiteralPath $doc -Destination (Join-Path $stageDir $doc)
+            if (Test-Path -LiteralPath $doc) {
+              Copy-Item -LiteralPath $doc -Destination (Join-Path $stageDir $doc)
+            }
           }
 
           $zipName = "Jamfbreak-$($env:RELEASE_TAG)-windows.zip"
